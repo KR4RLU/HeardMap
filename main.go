@@ -14,6 +14,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,7 +24,7 @@ import (
 
 const appName = "HeardMap"
 
-const appVersion = "0.1.0"
+const appVersion = "0.1.1"
 
 //go:embed ui
 var uiFiles embed.FS
@@ -133,6 +134,16 @@ func (a *App) routes(host string) http.Handler {
 		a.log.mu.Unlock()
 		lat, lon, _ := gridCentre(home)
 		reply(w, map[string]any{"home": home, "homeLat": lat, "homeLon": lon, "dir": tidyPath(a.where()), "found": found, "version": appVersion, "license": licenseText})
+	})
+	mux.HandleFunc("/api/open", func(w http.ResponseWriter, r *http.Request) {
+		// Opens a QRZ.com look-up in the user's own browser: links in the app
+		// window would replace HeardMap itself. Only QRZ pages, only call signs.
+		var q struct{ Call string }
+		if r.Method != http.MethodPost || json.NewDecoder(r.Body).Decode(&q) != nil || !isLookupCall(q.Call) {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		reply(w, map[string]bool{"ok": openBrowser("https://www.qrz.com/db/" + url.PathEscape(strings.ToUpper(q.Call)))})
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != host { // refuse other web sites that point a name here

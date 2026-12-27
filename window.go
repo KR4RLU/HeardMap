@@ -26,6 +26,11 @@ func openWindow(url string) bool {
 			return true
 		}
 	}
+	return openBrowser(url)
+}
+
+// openBrowser opens a page in the user's default browser.
+func openBrowser(url string) bool {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":
@@ -36,6 +41,25 @@ func openWindow(url string) bool {
 		cmd = exec.Command("xdg-open", url)
 	}
 	return cmd.Run() == nil
+}
+
+// isLookupCall accepts what a QRZ.com look-up needs: a plain call sign.
+func isLookupCall(c string) bool {
+	if len(c) < 3 || len(c) > 12 {
+		return false
+	}
+	digit, letter := false, false
+	for _, r := range c {
+		switch {
+		case r >= '0' && r <= '9':
+			digit = true
+		case r >= 'A' && r <= 'Z', r >= 'a' && r <= 'z':
+			letter = true
+		default:
+			return false
+		}
+	}
+	return digit && letter
 }
 
 func closeWindow() {

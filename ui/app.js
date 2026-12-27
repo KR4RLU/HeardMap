@@ -189,6 +189,8 @@ function draw() {
     const td = (t, cls) => { const e = document.createElement("td"); e.textContent = t; if (cls) e.className = cls; return e; };
     const call = td("", "call");
     const a = Object.assign(document.createElement("a"), { href: "https://www.qrz.com/db/" + encodeURIComponent(homeCall(x.call)), target: "_blank", rel: "noopener", textContent: x.call, title: "Look up on QRZ.com" });
+    // In HeardMap's own window a link would replace the map, so ask HeardMap to open QRZ in the user's browser.
+    a.onclick = (e) => { e.preventDefault(); api("open", { call: homeCall(x.call) }).then((r) => { if (!r.ok) throw 0; }).catch(() => window.open(a.href, "_blank", "noopener")); };
     call.append(a);
     if (x.isNew) call.append(Object.assign(document.createElement("span"), { className: "new", textContent: "NEW" }));
     const bands = td("");
